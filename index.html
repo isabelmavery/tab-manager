@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tabs</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: #f5f4f0;
+      color: #111;
+      min-height: 100vh;
+      padding: 48px;
+    }
+
+    header {
+      margin-bottom: 36px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      margin-bottom: 14px;
+    }
+
+    /* ── Form ── */
+    .form {
+      display: flex;
+      gap: 7px;
+      max-width: 500px;
+    }
+
+    .form input {
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid rgba(0,0,0,0.14);
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-family: inherit;
+      background: white;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .form input:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+    }
+
+    #urlInput  { flex: 1; }
+    #nameInput { width: 150px; }
+
+    .form button {
+      height: 36px;
+      padding: 0 16px;
+      background: #111;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .form button:hover { background: #333; }
+
+    /* ── Section labels ── */
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #aaa;
+      margin-bottom: 10px;
+    }
+
+    #pinnedSection {
+      display: none;
+      margin-bottom: 28px;
+    }
+
+    #regularSection .section-label {
+      margin-bottom: 10px;
+    }
+
+    /* ── Grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .grid.empty-grid::after {
+      content: 'Add a link above to get started.';
+      color: #ccc;
+      font-size: 13px;
+      padding: 2px 0;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: white;
+      border: 1px solid rgba(0,0,0,0.07);
+      border-radius: 12px;
+      padding: 14px 14px 12px;
+      cursor: pointer;
+      position: relative;
+      transition: box-shadow 0.15s, transform 0.12s;
+      user-select: none;
+    }
+
+    .card:hover {
+      box-shadow: 0 3px 14px rgba(0,0,0,0.09);
+      transform: translateY(-1px);
+    }
+
+    .card.dragging {
+      opacity: 0.3;
+      cursor: grabbing;
+    }
+
+    .card.drag-over {
+      box-shadow: 0 0 0 2px #6366f1;
+    }
+
+    /* pinned top-border accent */
+    #pinnedGrid .card {
+      border-top: 2px solid #6366f1;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      padding-right: 44px; /* room for action buttons */
+    }
+
+    .favicon {
+      width: 18px;
+      height: 18px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .site-name {
+      font-size: 13.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .site-url {
+      font-size: 12px;
+      color: #aaa;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ── Action buttons ── */
+    .card-actions {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      display: flex;
+      gap: 3px;
+      opacity: 0;
+      transition: opacity 0.12s;
+    }
+
+    .card:hover .card-actions { opacity: 1; }
+
+    .btn {
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: 5px;
+      background: #f0f0ee;
+      color: #666;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.1s, color 0.1s;
+    }
+
+    .btn:hover { background: #e3e3e0; }
+
+    .btn.pin.active {
+      background: #6366f1;
+      color: white;
+    }
+
+    .btn.pin.active:hover { background: #4f46e5; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>tabs</h1>
+  <form class="form" id="addForm">
+    <input type="text" id="urlInput"  placeholder="https://..."         autocomplete="off" spellcheck="false" required />
+    <input type="text" id="nameInput" placeholder="Name (optional)"     autocomplete="off" />
+    <button type="submit">Add</button>
+  </form>
+</header>
+
+<div id="pinnedSection">
+  <div class="section-label">Pinned</div>
+  <div class="grid" id="pinnedGrid"></div>
+</div>
+
+<div id="regularSection">
+  <div class="section-label" id="regularLabel">All</div>
+  <div class="grid" id="regularGrid"></div>
+</div>
+
+<script>
+  function load() {
+    try {
+      pinned  = JSON.parse(localStorage.getItem('pinned'))  || [];
+      regular = JSON.parse(localStorage.getItem('regular')) || [];
+    } catch { pinned = []; regular = []; }
+  }
+
+  function save() {
+    localStorage.setItem('pinned',  JSON.stringify(pinned));
+    localStorage.setItem('regular', JSON.stringify(regular));
+  }
+
+  load();
+  let dragSrc = null; // { id, section }
+
+  /* ── Helpers ── */
+  function uid() { return Date.now() + '_' + Math.random().toString(36).slice(2); }
+
+  function getDomain(url) {
+    try { return new URL(url).hostname.replace(/^www\./, ''); }
+    catch { return url; }
+  }
+
+  function normUrl(url) {
+    url = url.trim();
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    return url;
+  }
+
+  function getFavicon(url) {
+    try {
+      return `https://www.google.com/s2/favicons?domain=${new URL(url).hostname}&sz=32`;
+    } catch { return null; }
+  }
+
+  function esc(str) {
+    return str
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* ── SVG icons ── */
+  function iconPin() {
+    return `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="12" y1="17" x2="12" y2="22"/>
+      <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>
+    </svg>`;
+  }
+
+  function iconClose() {
+    return `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2.5" stroke-linecap="round">
+      <line x1="18" y1="6" x2="6" y2="18"/>
+      <line x1="6" y1="6" x2="18" y2="18"/>
+    </svg>`;
+  }
+
+  /* ── State mutations ── */
+  function addTab(url, name) {
+    url = normUrl(url);
+    regular.push({ id: uid(), url, name: name || getDomain(url) });
+    save(); render();
+  }
+
+  function removeTab(id) {
+    pinned  = pinned.filter(t => t.id !== id);
+    regular = regular.filter(t => t.id !== id);
+    save(); render();
+  }
+
+  function pinTab(id) {
+    const idx = regular.findIndex(t => t.id === id);
+    if (idx === -1) return;
+    const [tab] = regular.splice(idx, 1);
+    pinned.push(tab);
+    save(); render();
+  }
+
+  function unpinTab(id) {
+    const idx = pinned.findIndex(t => t.id === id);
+    if (idx === -1) return;
+    const [tab] = pinned.splice(idx, 1);
+    regular.unshift(tab);
+    save(); render();
+  }
+
+  /* ── Card builder ── */
+  function makeCard(tab, section) {
+    const isPinned = section === 'pinned';
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.id = tab.id;
+    card.draggable = true;
+
+    const favicon = getFavicon(tab.url);
+
+    card.innerHTML = `
+      <div class="card-top">
+        ${favicon ? `<img class="favicon" src="${esc(favicon)}" onerror="this.style.display='none'" alt="" />` : ''}
+        <span class="site-name">${esc(tab.name)}</span>
+      </div>
+      <div class="site-url">${esc(getDomain(tab.url))}</div>
+      <div class="card-actions">
+        <button class="btn pin${isPinned ? ' active' : ''}" title="${isPinned ? 'Unpin' : 'Pin'}">${iconPin()}</button>
+        <button class="btn delete" title="Remove">${iconClose()}</button>
+      </div>
+    `;
+
+    /* open link on card click */
+    card.addEventListener('click', () => window.open(tab.url, '_blank'));
+
+    card.querySelector('.pin').addEventListener('click', e => {
+      e.stopPropagation();
+      isPinned ? unpinTab(tab.id) : pinTab(tab.id);
+    });
+
+    card.querySelector('.delete').addEventListener('click', e => {
+      e.stopPropagation();
+      removeTab(tab.id);
+    });
+
+    /* ── Drag & drop (within same section) ── */
+    card.addEventListener('dragstart', e => {
+      dragSrc = { id: tab.id, section };
+      e.dataTransfer.effectAllowed = 'move';
+      setTimeout(() => card.classList.add('dragging'), 0);
+    });
+
+    card.addEventListener('dragend', () => {
+      card.classList.remove('dragging');
+      document.querySelectorAll('.drag-over').forEach(c => c.classList.remove('drag-over'));
+    });
+
+    card.addEventListener('dragover', e => {
+      e.preventDefault();
+      if (dragSrc && dragSrc.section === section && dragSrc.id !== tab.id) {
+        card.classList.add('drag-over');
+      }
+    });
+
+    card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+
+    card.addEventListener('drop', e => {
+      e.preventDefault();
+      card.classList.remove('drag-over');
+      if (!dragSrc || dragSrc.section !== section || dragSrc.id === tab.id) return;
+
+      const arr = section === 'pinned' ? pinned : regular;
+      const srcIdx = arr.findIndex(t => t.id === dragSrc.id);
+      const dstIdx = arr.findIndex(t => t.id === tab.id);
+      if (srcIdx === -1 || dstIdx === -1) return;
+
+      const [moved] = arr.splice(srcIdx, 1);
+      arr.splice(dstIdx, 0, moved);
+      save(); render();
+    });
+
+    return card;
+  }
+
+  /* ── Render ── */
+  function render() {
+    const pinnedGrid    = document.getElementById('pinnedGrid');
+    const regularGrid   = document.getElementById('regularGrid');
+    const pinnedSection = document.getElementById('pinnedSection');
+    const regularLabel  = document.getElementById('regularLabel');
+
+    pinnedGrid.innerHTML  = '';
+    regularGrid.innerHTML = '';
+
+    pinned.forEach(tab  => pinnedGrid.appendChild(makeCard(tab, 'pinned')));
+    regular.forEach(tab => regularGrid.appendChild(makeCard(tab, 'regular')));
+
+    pinnedSection.style.display = pinned.length ? '' : 'none';
+    regularLabel.textContent    = pinned.length ? 'All' : 'All';
+
+    regularGrid.classList.toggle('empty-grid', regular.length === 0 && pinned.length === 0);
+  }
+
+  /* ── Form submit ── */
+  document.getElementById('addForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const url  = document.getElementById('urlInput').value.trim();
+    const name = document.getElementById('nameInput').value.trim();
+    if (url) {
+      addTab(url, name);
+      e.target.reset();
+      document.getElementById('urlInput').focus();
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>
