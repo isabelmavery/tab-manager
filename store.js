@@ -52,6 +52,23 @@ export function unpinTab(id) {
   regular = [tab, ...regular];
 }
 
+export function parseImportLines(text) {
+  return text
+    .split("\n")
+    .map((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return null;
+      const pipeIdx = trimmed.indexOf("|");
+      if (pipeIdx !== -1) {
+        const name = trimmed.slice(0, pipeIdx).trim();
+        const url  = trimmed.slice(pipeIdx + 1).trim();
+        return url ? { url, name } : null;
+      }
+      return { url: trimmed, name: "" };
+    })
+    .filter(Boolean);
+}
+
 export function reorder(section, fromId, toId) {
   const arr = [...(section === 'pinned' ? pinned : regular)];
   const si  = arr.findIndex(t => t.id === fromId);

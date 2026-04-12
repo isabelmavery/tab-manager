@@ -82,6 +82,92 @@
         background: #333;
       }
 
+      /* ── Import panel ── */
+      #importPanel {
+        display: none;
+        margin-top: 10px;
+        max-width: 500px;
+      }
+
+      #importPanel.open {
+        display: block;
+      }
+
+      #importInput {
+        width: 100%;
+        height: 120px;
+        padding: 10px 12px;
+        border: 1px solid rgba(0, 0, 0, 0.14);
+        border-radius: 8px;
+        font-size: 13px;
+        font-family: inherit;
+        resize: vertical;
+        outline: none;
+        transition: border-color 0.15s, box-shadow 0.15s;
+        color: #111;
+      }
+
+      #importInput:focus {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+      }
+
+      #importInput::placeholder {
+        color: #bbb;
+      }
+
+      .import-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 7px;
+      }
+
+      #importCount {
+        font-size: 12px;
+        color: #aaa;
+      }
+
+      #importSubmit {
+        height: 32px;
+        padding: 0 14px;
+        background: #111;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 13px;
+        font-family: inherit;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+
+      #importSubmit:hover {
+        background: #333;
+      }
+
+      #importSubmit:disabled {
+        background: #ccc;
+        cursor: default;
+      }
+
+      .btn-import-toggle {
+        height: 36px;
+        padding: 0 16px;
+        background: transparent;
+        color: #555;
+        border: 1px solid rgba(0, 0, 0, 0.14);
+        border-radius: 8px;
+        font-size: 13.5px;
+        font-family: inherit;
+        cursor: pointer;
+        transition: background 0.15s, color 0.15s;
+        white-space: nowrap;
+      }
+
+      .btn-import-toggle:hover {
+        background: #ececea;
+      }
+
       /* ── Section labels ── */
       .section-label {
         font-size: 11px;
@@ -238,7 +324,21 @@
           autocomplete="off"
         />
         <button type="submit">Add</button>
+        <button type="button" class="btn-import-toggle" id="importToggle">Import</button>
       </form>
+
+      <div id="importPanel">
+        <textarea
+          id="importInput"
+          placeholder="One URL per line — or &quot;Name | https://...&quot; to set a name"
+          autocomplete="off"
+          spellcheck="false"
+        ></textarea>
+        <div class="import-footer">
+          <span id="importCount"></span>
+          <button id="importSubmit" disabled>Import</button>
+        </div>
+      </div>
     </header>
 
     <div id="pinnedSection">
@@ -260,6 +360,7 @@
         pinTab,
         unpinTab,
         reorder,
+        parseImportLines,
       } from "./store.js";
 
       /* ── Persistence ── */
@@ -433,6 +534,37 @@
           regular.length === 0 && pinned.length === 0
         );
       }
+
+      /* ── Import panel ── */
+      const importToggle = document.getElementById("importToggle");
+      const importPanel  = document.getElementById("importPanel");
+      const importInput  = document.getElementById("importInput");
+      const importSubmit = document.getElementById("importSubmit");
+      const importCount  = document.getElementById("importCount");
+
+      importToggle.addEventListener("click", () => {
+        const isOpen = importPanel.classList.toggle("open");
+        importToggle.textContent = isOpen ? "Cancel" : "Import";
+        if (isOpen) importInput.focus();
+      });
+
+      importInput.addEventListener("input", () => {
+        const tabs = parseImportLines(importInput.value);
+        importSubmit.disabled = tabs.length === 0;
+        importCount.textContent = tabs.length > 0 ? `${tabs.length} tab${tabs.length === 1 ? "" : "s"}` : "";
+      });
+
+      importSubmit.addEventListener("click", () => {
+        const tabs = parseImportLines(importInput.value);
+        tabs.forEach(({ url, name }) => addTab(url, name));
+        save();
+        render();
+        importInput.value = "";
+        importSubmit.disabled = true;
+        importCount.textContent = "";
+        importPanel.classList.remove("open");
+        importToggle.textContent = "Import";
+      });
 
       /* ── Form submit ── */
       document.getElementById("addForm").addEventListener("submit", (e) => {

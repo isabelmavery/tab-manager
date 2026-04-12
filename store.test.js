@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
   getState, setState,
   addTab, removeTab, pinTab, unpinTab, reorder,
-  getDomain, normUrl,
+  getDomain, normUrl, parseImportLines,
 } from './store.js';
 
 beforeEach(() => setState([], []));
@@ -123,6 +123,52 @@ describe('removeTab', () => {
     removeTab(idA);
     expect(getState().regular).toHaveLength(1);
     expect(getState().regular[0].name).toBe('B');
+  });
+});
+
+// ── parseImportLines ───────────────────────────────────────
+
+describe('parseImportLines', () => {
+  it('parses a plain URL', () => {
+    expect(parseImportLines('https://example.com')).toEqual([
+      { url: 'https://example.com', name: '' },
+    ]);
+  });
+
+  it('parses a name | url line', () => {
+    expect(parseImportLines('My Site | https://example.com')).toEqual([
+      { url: 'https://example.com', name: 'My Site' },
+    ]);
+  });
+
+  it('parses multiple lines', () => {
+    const result = parseImportLines('https://a.com\nhttps://b.com');
+    expect(result).toHaveLength(2);
+    expect(result[0].url).toBe('https://a.com');
+    expect(result[1].url).toBe('https://b.com');
+  });
+
+  it('skips blank lines', () => {
+    expect(parseImportLines('\nhttps://example.com\n\n')).toHaveLength(1);
+  });
+
+  it('skips lines with a pipe but no url', () => {
+    expect(parseImportLines('My Site |')).toHaveLength(0);
+  });
+
+  it('trims whitespace from name and url', () => {
+    const result = parseImportLines('  My Site  |  https://example.com  ');
+    expect(result[0]).toEqual({ url: 'https://example.com', name: 'My Site' });
+  });
+
+  it('returns empty array for empty string', () => {
+    expect(parseImportLines('')).toEqual([]);
+  });
+
+  it('handles mixed plain urls and name | url lines', () => {
+    const result = parseImportLines('https://a.com\nSite B | https://b.com');
+    expect(result[0]).toEqual({ url: 'https://a.com', name: '' });
+    expect(result[1]).toEqual({ url: 'https://b.com', name: 'Site B' });
   });
 });
 
