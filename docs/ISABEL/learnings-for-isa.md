@@ -8,6 +8,17 @@
 - **Sparse accent color** — pick one accent (e.g. indigo `#6366f1`) and use it only for key moments: focus rings, active states, highlights
 - **Hide actions until hover** — buttons like delete/pin revealed on `:hover` reduce visual noise and keep the resting state calm
 
+## UX patterns
+
+**Inline status over alerts**
+Instead of popping an alert when something is skipped or blocked, surface the information inline and quietly. For example, when importing tabs that are already saved, show "5 new · 3 already saved" next to the import button rather than interrupting the user. This is especially important for actions that will happen frequently — alerts train users to dismiss without reading.
+
+**Disable actions that would be no-ops**
+If the user's input would result in nothing happening (e.g. all pasted URLs already exist), keep the submit button disabled. It signals the situation without needing any explanation.
+
+**Normalize before comparing**
+When checking for duplicates, normalize both sides of the comparison first. `notion.so` and `https://notion.so` are the same URL to a user but different strings — comparing raw input against stored values will miss matches. Run both through the same normalization function (`normUrl` here) before checking equality. This applies broadly: email addresses, slugs, file paths — always normalize before comparing.
+
 ## Modules & package.json
 
 **What are ES modules?**
