@@ -1,4 +1,4 @@
 # tab-manager
 Simple Tab Manager ft claudio
 
-https://github.com/isabelmavery/tab-manager/releases/download/v0.1/DemoForTabManager.mov
+<video src="https://github.com/isabelmavery/tab-manager/releases/download/v0.1/DemoForTabManager.mov" controls width="100%"></video>
