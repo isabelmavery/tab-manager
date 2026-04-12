@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
   getState, setState,
   addTab, removeTab, pinTab, unpinTab, reorder,
-  getDomain, normUrl, parseImportLines,
+  getDomain, normUrl, parseImportLines, filterNewTabs,
 } from './store.js';
 
 beforeEach(() => setState([], []));
@@ -169,6 +169,40 @@ describe('parseImportLines', () => {
     const result = parseImportLines('https://a.com\nSite B | https://b.com');
     expect(result[0]).toEqual({ url: 'https://a.com', name: '' });
     expect(result[1]).toEqual({ url: 'https://b.com', name: 'Site B' });
+  });
+});
+
+// ── filterNewTabs ──────────────────────────────────────────
+
+describe('filterNewTabs', () => {
+  const state = {
+    pinned:  [{ id: '1', url: 'https://github.com', name: 'GitHub' }],
+    regular: [{ id: '2', url: 'https://notion.so',  name: 'Notion' }],
+  };
+
+  it('keeps tabs not already in state', () => {
+    const result = filterNewTabs([{ url: 'https://example.com', name: '' }], state);
+    expect(result).toHaveLength(1);
+  });
+
+  it('filters out urls already in regular', () => {
+    const result = filterNewTabs([{ url: 'https://notion.so', name: '' }], state);
+    expect(result).toHaveLength(0);
+  });
+
+  it('filters out urls already in pinned', () => {
+    const result = filterNewTabs([{ url: 'https://github.com', name: '' }], state);
+    expect(result).toHaveLength(0);
+  });
+
+  it('normalizes urls before comparing', () => {
+    const result = filterNewTabs([{ url: 'notion.so', name: '' }], state);
+    expect(result).toHaveLength(0);
+  });
+
+  it('returns all tabs when state is empty', () => {
+    const result = filterNewTabs([{ url: 'https://example.com', name: '' }], { pinned: [], regular: [] });
+    expect(result).toHaveLength(1);
   });
 });
 

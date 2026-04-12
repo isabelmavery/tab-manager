@@ -361,6 +361,7 @@
         unpinTab,
         reorder,
         parseImportLines,
+        filterNewTabs,
       } from "./store.js";
 
       /* ── Persistence ── */
@@ -549,13 +550,24 @@
       });
 
       importInput.addEventListener("input", () => {
-        const tabs = parseImportLines(importInput.value);
-        importSubmit.disabled = tabs.length === 0;
-        importCount.textContent = tabs.length > 0 ? `${tabs.length} tab${tabs.length === 1 ? "" : "s"}` : "";
+        const parsed  = parseImportLines(importInput.value);
+        const newTabs = filterNewTabs(parsed, getState());
+        const skipped = parsed.length - newTabs.length;
+
+        importSubmit.disabled = newTabs.length === 0;
+
+        if (parsed.length === 0) {
+          importCount.textContent = "";
+        } else if (skipped > 0) {
+          importCount.textContent = `${newTabs.length} new · ${skipped} already saved`;
+        } else {
+          importCount.textContent = `${newTabs.length} tab${newTabs.length === 1 ? "" : "s"}`;
+        }
       });
 
       importSubmit.addEventListener("click", () => {
-        const tabs = parseImportLines(importInput.value);
+        const parsed  = parseImportLines(importInput.value);
+        const tabs    = filterNewTabs(parsed, getState());
         tabs.forEach(({ url, name }) => addTab(url, name));
         save();
         render();

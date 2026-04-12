@@ -52,6 +52,11 @@ export function unpinTab(id) {
   regular = [tab, ...regular];
 }
 
+export function filterNewTabs(tabs, { pinned, regular }) {
+  const existing = new Set([...pinned, ...regular].map(t => t.url));
+  return tabs.filter(t => !existing.has(normUrl(t.url)));
+}
+
 export function parseImportLines(text) {
   return text
     .split("\n")
