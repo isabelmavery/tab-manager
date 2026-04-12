@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Tab Manager Importer",
+  "version": "1.0",
+  "description": "Send your open tabs to Tab Manager",
+  "permissions": ["tabs", "scripting"],
+  "host_permissions": ["http://localhost/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Send tabs to Tab Manager"
+  }
+}
